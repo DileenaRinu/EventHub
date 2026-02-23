@@ -1,0 +1,114 @@
+.about-section {
+    padding: 100px 0;
+    background-color: var(--card-bg);
+    /* White */
+    color: var(--text-color);
+}
+
+.about-grid {
+    display: block;
+    /* Stacked layout since image is gone */
+    max-width: 800px;
+    margin: 3rem auto 0;
+    text-align: center;
+}
+
+.section-title {
+    font-family: var(--font-heading);
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+}
+
+.highlight {
+    color: var(--secondary-color);
+}
+
+.title-divider {
+    width: 60px;
+    height: 3px;
+    background-color: var(--secondary-color);
+    margin-bottom: 1rem;
+}
+
+.title-divider.center {
+    margin: 0 auto 3rem;
+}
+
+.about-text h3 {
+    font-size: 1.8rem;
+    margin-bottom: 1.5rem;
+    font-weight: 600;
+}
+
+.about-text p {
+    color: var(--text-muted);
+    font-size: 1.05rem;
+    line-height: 1.8;
+    margin-bottom: 1.5rem;
+}
+
+.stats-row {
+    display: flex;
+    gap: 3rem;
+    margin-top: 2rem;
+    border-top: 1px solid var(--border-color);
+    padding-top: 2rem;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    font-family: var(--font-heading);
+}
+
+.stat-label {
+    color: var(--secondary-color);
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+}
+
+.image-frame {
+    width: 100%;
+    height: 400px;
+    background-color: var(--primary-color);
+    position: relative;
+    background-image: url('/images/home_bg.jpg');
+    background-size: cover;
+    background-position: center;
+    border-radius: 2px;
+}
+
+.frame-border {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    right: -20px;
+    bottom: -20px;
+    border: 3px solid var(--secondary-color);
+    z-index: -1;
+}
+
+@media (max-width: 968px) {
+    .about-grid {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .title-divider {
+        margin: 0 auto 1rem;
+    }
+
+    .stats-row {
+        justify-content: center;
+    }
+}

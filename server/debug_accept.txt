@@ -1,0 +1,6 @@
+[2026-02-21T03:22:16.508Z] --- START ASSIGN BOOKING ---
+[2026-02-21T03:22:16.511Z] Target ID: 69991f90bf5fc2908f63ff63
+[2026-02-21T03:22:16.511Z] Current User ID: 697c26ed436d608215754906
+[2026-02-21T03:22:16.638Z] Current booking status: Under Review
+[2026-02-21T03:22:16.639Z] Checking existing assignment: 6999236bc59e20acad2474a5
+[2026-02-21T03:22:16.640Z] Already assigned to someone else!
