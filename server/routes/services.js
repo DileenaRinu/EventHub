@@ -17,10 +17,10 @@ router.get('/', async (req, res) => {
 // Loosening auth for now to ensure employees can edit. Ideally checks role.
 router.put('/:id', auth, async (req, res) => {
     try {
-        const { title, description, image, customization } = req.body;
+        const { title, description, image, customization, price, pricingType } = req.body;
         const updatedService = await Service.findOneAndUpdate(
             { id: req.params.id }, // Find by custom ID
-            { title, description, image, customization },
+            { title, description, image, customization, price, pricingType },
             { new: true }
         );
         res.json(updatedService);
@@ -32,7 +32,7 @@ router.put('/:id', auth, async (req, res) => {
 // Create a new service (Employee/Admin)
 router.post('/', auth, async (req, res) => {
     try {
-        const { title, description, image, type, customization } = req.body;
+        const { title, description, image, type, customization, price, pricingType } = req.body;
 
         // Generate new ID (simple auto-increment)
         // Find highest ID
@@ -45,7 +45,9 @@ router.post('/', auth, async (req, res) => {
             description,
             image,
             type,
-            customization
+            customization,
+            price,
+            pricingType
         });
 
         const savedService = await newService.save();

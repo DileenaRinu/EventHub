@@ -51,33 +51,47 @@ function checkFileType(file, cb) {
 }
 
 // @route   POST api/upload
-// @desc    Upload multiple images/files
+// @desc    Upload file(s) - handles both single ('image') and multiple ('images')
 // @access  Public (or Protected)
 router.post('/', (req, res) => {
-    // Use .array() for multiple files
+    // Try to detect if it's a single or multiple upload by attempting multi first
     const uploadMultiple = multer({
         storage: storage,
         limits: { fileSize: 10000000 }, // 10MB limit
         fileFilter: (req, file, cb) => {
             checkFileType(file, cb);
         }
-    }).array('images', 10); // 'images' field, max 10 files
+    }).fields([
+        { name: 'image', maxCount: 1 },    // Single file from ImageUpload.jsx
+        { name: 'images', maxCount: 10 }   // Multiple files from ServiceCustomizer.jsx (decor)
+    ]);
 
     uploadMultiple(req, res, (err) => {
         if (err) {
-            res.status(400).json({ message: err });
-        } else {
-            if (req.files == undefined || req.files.length === 0) {
-                res.status(400).json({ message: 'No files selected!' });
-            } else {
-                // Return array of file paths
-                const filePaths = req.files.map(file => `/images/${file.filename}`);
-                res.json({
-                    message: 'Files Uploaded!',
-                    filePaths: filePaths
-                });
-            }
+            return res.status(400).json({ message: err.message || err });
         }
+
+        const singleFile = req.files?.['image']?.[0];
+        const multipleFiles = req.files?.['images'];
+
+        if (singleFile) {
+            // Single file upload — return filePath (singular)
+            return res.json({
+                message: 'File Uploaded!',
+                filePath: `/images/${singleFile.filename}`
+            });
+        }
+
+        if (multipleFiles && multipleFiles.length > 0) {
+            // Multiple files upload — return filePaths (array)
+            const filePaths = multipleFiles.map(file => `/images/${file.filename}`);
+            return res.json({
+                message: 'Files Uploaded!',
+                filePaths: filePaths
+            });
+        }
+
+        return res.status(400).json({ message: 'No files selected!' });
     });
 });
 

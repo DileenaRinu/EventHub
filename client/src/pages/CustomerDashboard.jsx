@@ -31,6 +31,7 @@ const CustomerDashboard = () => {
     const [showReviewModal, setShowReviewModal] = useState(null);
     const [reviewBooking, setReviewBooking] = useState(null);
     const [negotiationNote, setNegotiationNote] = useState('');
+    const [isConfirming, setIsConfirming] = useState(false);
 
     // Prevent body scroll when any modal is open
     useEffect(() => {
@@ -449,6 +450,8 @@ const CustomerDashboard = () => {
     };
 
     const handleFinishBooking = async (bookingId) => {
+        if (isConfirming) return;
+        setIsConfirming(true);
         try {
             const token = sessionStorage.getItem('token');
             const res = await fetch(`${API_URL}/api/bookings/${bookingId}/details`, {
@@ -467,6 +470,8 @@ const CustomerDashboard = () => {
         } catch (err) {
             console.error(err);
             notify('Error confirming booking.', 'error');
+        } finally {
+            setIsConfirming(false);
         }
     };
 
@@ -690,9 +695,9 @@ const CustomerDashboard = () => {
 
                                             {/* Action Input Area (Locked if already confirmed) */}
                                             <div style={{ marginTop: '1.5rem' }}>
-                                                {['Approved', 'Completed', 'Cancelled', 'FINAL_APPROVED'].includes(reviewBooking.status) ? (
+                                                {['Approved', 'Completed', 'Cancelled', 'FINAL_APPROVED', 'CONFIRMED_BY_CUSTOMER'].includes(reviewBooking.status) ? (
                                                     <div style={{ padding: '1rem', background: '#f0fdf4', borderRadius: '12px', border: '1px solid #bbf7d0', color: '#166534', fontSize: '0.9rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                                                        <span>🛡️</span> This booking is {reviewBooking.status.toLowerCase()} and cannot be modified.
+                                                        <span>🛡️</span> This booking is {reviewBooking.status === 'CONFIRMED_BY_CUSTOMER' ? 'confirmed' : reviewBooking.status.toLowerCase()} and cannot be modified.
                                                     </div>
                                                 ) : reviewBooking.status === 'PRICE_CONFIRMED' ? (
                                                     <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '1.25rem' }}>
@@ -778,20 +783,21 @@ const CustomerDashboard = () => {
                                                 )}
 
                                                 <button
-                                                    onClick={() => !['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED'].includes(reviewBooking.status) && handleApproveQuote(reviewBooking._id)}
-                                                    disabled={['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED'].includes(reviewBooking.status)}
+                                                    onClick={() => !['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED', 'CONFIRMED_BY_CUSTOMER'].includes(reviewBooking.status) && handleApproveQuote(reviewBooking._id)}
+                                                    disabled={['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED', 'CONFIRMED_BY_CUSTOMER'].includes(reviewBooking.status)}
                                                     style={{
                                                         marginTop: '1.5rem', width: '100%', padding: '1rem',
-                                                        background: ['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED'].includes(reviewBooking.status) ? '#f1f5f9' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                                                        color: ['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED'].includes(reviewBooking.status) ? '#94a3b8' : 'white',
-                                                        border: 'none', borderRadius: '12px', cursor: ['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED'].includes(reviewBooking.status) ? 'default' : 'pointer',
+                                                        background: ['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED', 'CONFIRMED_BY_CUSTOMER'].includes(reviewBooking.status) ? '#f1f5f9' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                                                        color: ['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED', 'CONFIRMED_BY_CUSTOMER'].includes(reviewBooking.status) ? '#94a3b8' : 'white',
+                                                        border: 'none', borderRadius: '12px', cursor: ['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED', 'CONFIRMED_BY_CUSTOMER'].includes(reviewBooking.status) ? 'default' : 'pointer',
                                                         fontWeight: '800', fontSize: '1rem',
-                                                        boxShadow: ['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED'].includes(reviewBooking.status) ? 'none' : '0 4px 12px rgba(16, 185, 129, 0.3)'
+                                                        boxShadow: ['Approved', 'Completed', 'Cancelled', 'PRICE_CONFIRMED', 'FINAL_APPROVED', 'CONFIRMED_BY_CUSTOMER'].includes(reviewBooking.status) ? 'none' : '0 4px 12px rgba(16, 185, 129, 0.3)'
                                                     }}
                                                 >
-                                                    {reviewBooking.status === 'PRICE_CONFIRMED' ? '✓ Price Confirmed' :
-                                                        ['Approved', 'Completed', 'Cancelled', 'FINAL_APPROVED'].includes(reviewBooking.status) ? '✓ Booking Finalized' :
-                                                            'Accept & Confirm Quote'}
+                                                    {reviewBooking.status === 'CONFIRMED_BY_CUSTOMER' ? '✓ Booking Confirmed' :
+                                                        reviewBooking.status === 'PRICE_CONFIRMED' ? '✓ Price Confirmed' :
+                                                            ['Approved', 'Completed', 'Cancelled', 'FINAL_APPROVED'].includes(reviewBooking.status) ? '✓ Booking Finalized' :
+                                                                'Accept & Confirm Quote'}
                                                 </button>
                                             </div>
 
@@ -1139,20 +1145,23 @@ const CustomerDashboard = () => {
                                                             {!booking.customerConfirmed && !['Completed', 'Cancelled'].includes(booking.status) && (
                                                                 <button
                                                                     onClick={() => handleFinishBooking(booking._id)}
+                                                                    disabled={isConfirming}
                                                                     style={{
                                                                         padding: '0.5rem 1.1rem',
-                                                                        background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                                                                        background: isConfirming ? '#94a3b8' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                                                                         color: 'white',
                                                                         border: 'none', borderRadius: '6px',
-                                                                        cursor: 'pointer', fontSize: '0.82rem',
+                                                                        cursor: isConfirming ? 'not-allowed' : 'pointer', fontSize: '0.82rem',
                                                                         fontFamily: 'Lato, sans-serif', fontWeight: '700',
                                                                         letterSpacing: '0.04em', textTransform: 'uppercase',
-                                                                        boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)',
+                                                                        boxShadow: isConfirming ? 'none' : '0 2px 8px rgba(16, 185, 129, 0.3)',
                                                                         transition: 'all 0.15s'
                                                                     }}
-                                                                    onMouseEnter={e => e.currentTarget.style.boxShadow = '0 4px 12px rgba(16, 185, 129, 0.5)'}
-                                                                    onMouseLeave={e => e.currentTarget.style.boxShadow = '0 2px 8px rgba(16, 185, 129, 0.3)'}
-                                                                >✓ Booking Completed</button>
+                                                                    onMouseEnter={e => !isConfirming && (e.currentTarget.style.boxShadow = '0 4px 12px rgba(16, 185, 129, 0.5)')}
+                                                                    onMouseLeave={e => !isConfirming && (e.currentTarget.style.boxShadow = '0 2px 8px rgba(16, 185, 129, 0.3)')}
+                                                                >
+                                                                    {isConfirming ? 'Confirming...' : '✓ Booking Completed'}
+                                                                </button>
                                                             )}
 
                                                             {booking.customerConfirmed && (
@@ -1324,9 +1333,32 @@ const CustomerDashboard = () => {
 
                                 {/* ── Services Panel ── */}
                                 <div style={{ background: 'white', borderRadius: '8px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.05)' }}>
-                                    <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <h3 style={{ margin: 0, fontSize: '0.75rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#64748b', fontFamily: 'Lato, sans-serif' }}>Selected Services</h3>
-                                        <span style={{ fontSize: '0.8rem', color: '#64748b', fontFamily: 'Lato, sans-serif' }}>{cartItems.length} item{cartItems.length !== 1 ? 's' : ''}</span>
+                                    <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                            <h3 style={{ margin: 0, fontSize: '0.75rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#64748b', fontFamily: 'Lato, sans-serif' }}>Selected Services</h3>
+                                            <span style={{ fontSize: '0.8rem', color: '#64748b', fontFamily: 'Lato, sans-serif' }}>({cartItems.length} item{cartItems.length !== 1 ? 's' : ''})</span>
+                                        </div>
+                                        <button
+                                            onClick={() => setView('booking-flow')}
+                                            style={{
+                                                padding: '0.5rem 1rem',
+                                                background: '#f0fdf4',
+                                                color: '#166534',
+                                                border: '1px solid #bbf7d0',
+                                                borderRadius: '6px',
+                                                fontSize: '0.8rem',
+                                                fontWeight: '700',
+                                                cursor: 'pointer',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '0.4rem',
+                                                transition: 'all 0.2s'
+                                            }}
+                                            onMouseEnter={e => { e.currentTarget.style.background = '#dcfce7'; }}
+                                            onMouseLeave={e => { e.currentTarget.style.background = '#f0fdf4'; }}
+                                        >
+                                            <span style={{ fontSize: '1rem' }}>+</span> Add More Services
+                                        </button>
                                     </div>
 
                                     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -1475,19 +1507,6 @@ const CustomerDashboard = () => {
                                     </div>
                                 </div>
 
-                                {/* ── Add Service button ── */}
-                                <button onClick={() => setView('booking-flow')} style={{
-                                    width: '100%', padding: '0.85rem', border: '1px dashed #cbd5e1',
-                                    background: 'transparent', color: '#64748b', borderRadius: '8px',
-                                    cursor: 'pointer', fontWeight: '600', fontSize: '0.88rem',
-                                    fontFamily: 'Lato, sans-serif', textTransform: 'uppercase',
-                                    letterSpacing: '0.08em', transition: 'all 0.2s'
-                                }}
-                                    onMouseEnter={e => { e.currentTarget.style.borderColor = '#c5a059'; e.currentTarget.style.color = '#c5a059'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#cbd5e1'; e.currentTarget.style.color = '#64748b'; }}
-                                >
-                                    + Add Another Service
-                                </button>
 
                                 {/* ── Order Total ── */}
                                 <div style={{
@@ -1507,7 +1526,24 @@ const CustomerDashboard = () => {
                                 </div>
 
                                 {/* ── Bottom Actions ── */}
-                                <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', alignItems: 'center' }}>
+                                <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <button
+                                        onClick={() => setView('booking-flow')}
+                                        style={{
+                                            padding: '0.75rem 1.5rem',
+                                            background: 'white',
+                                            color: '#166534',
+                                            border: '1px solid #166534',
+                                            borderRadius: '8px',
+                                            fontWeight: '600',
+                                            cursor: 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '0.5rem'
+                                        }}
+                                    >
+                                        <span style={{ fontSize: '1.2rem' }}>+</span> Add More Services
+                                    </button>
                                     <button onClick={handleSaveAsDraft}
                                         style={{
                                             padding: '0.75rem 1.5rem',

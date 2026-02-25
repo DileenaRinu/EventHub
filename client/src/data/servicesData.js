@@ -86,8 +86,7 @@ export const servicesData = [
         customization: {
             sessions: [
                 { name: 'Pre-wedding Shoot', price: 20000, description: 'Outdoor shoot, soft copy of photos, save the date videos and photos' },
-                { name: 'Post-wedding Shoot', price: 20000, description: 'Creative shoot, Soft copy of photos and videos' },
-
+                { name: 'Post-wedding Shoot', price: 20000, description: 'Creative shoot, Soft copy of photos and videos' }
             ],
             addons: [
                 { name: 'Drone Coverage', price: 8000, description: 'Aerial shots of the venue and crowd.', type: 'per-day' },

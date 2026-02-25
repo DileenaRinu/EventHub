@@ -14,6 +14,7 @@ const AdminDashboard = () => {
     const [selectedBooking, setSelectedBooking] = useState(null);
     const [assigneeId, setAssigneeId] = useState('');
     const [confirmPaymentBooking, setConfirmPaymentBooking] = useState(null);
+    const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
 
 
@@ -177,6 +178,8 @@ const AdminDashboard = () => {
     };
 
     const handleUpdatePaymentStatus = async (bookingId, paymentStatus) => {
+        if (isProcessingPayment) return;
+        setIsProcessingPayment(true);
         try {
             const token = sessionStorage.getItem('token');
             const res = await fetch(`${API_URL}/api/bookings/${bookingId}/payment-status`, {
@@ -196,6 +199,8 @@ const AdminDashboard = () => {
         } catch (err) {
             console.error(err);
             notify('Error updating payment status', 'error');
+        } finally {
+            setIsProcessingPayment(false);
         }
     };
 
@@ -448,17 +453,18 @@ const AdminDashboard = () => {
                                                     ) : selectedBooking.customerConfirmed && selectedBooking.employeeConfirmed ? (
                                                         <button
                                                             onClick={() => setConfirmPaymentBooking(selectedBooking)}
+                                                            disabled={isProcessingPayment}
                                                             style={{
                                                                 width: '100%', padding: '1rem',
-                                                                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                                                                background: isProcessingPayment ? '#94a3b8' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                                                                 color: 'white',
                                                                 border: 'none', borderRadius: '12px', fontWeight: '800',
-                                                                cursor: 'pointer', fontSize: '1rem',
-                                                                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
+                                                                cursor: isProcessingPayment ? 'not-allowed' : 'pointer', fontSize: '1rem',
+                                                                boxShadow: isProcessingPayment ? 'none' : '0 4px 12px rgba(16, 185, 129, 0.3)',
                                                                 transition: 'all 0.2s'
                                                             }}
                                                         >
-                                                            ✓ Payment Finishes
+                                                            {isProcessingPayment ? 'Processing...' : '✓ Payment Finishes'}
                                                         </button>
                                                     ) : (
                                                         <div style={{ width: '100%', padding: '1rem', background: '#f9fafb', color: '#9ca3af', border: '1px dashed #d1d5db', borderRadius: '12px', textAlign: 'center', fontSize: '0.85rem' }}>

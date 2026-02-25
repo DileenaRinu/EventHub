@@ -176,6 +176,13 @@ exports.updateBookingDetails = async (req, res) => {
                 if (!booking.customerConfirmed) {
                     booking.customerConfirmed = true;
                     booking.changeLog.push({ author: 'Customer', message: 'Customer marked booking as completed.', timestamp: new Date() });
+
+                    // Transition status based on dual confirmation
+                    if (booking.employeeConfirmed) {
+                        booking.status = 'FINAL_APPROVED';
+                    } else {
+                        booking.status = 'CONFIRMED_BY_CUSTOMER';
+                    }
                 }
             }
             // E. Initial Phase Updates
@@ -198,28 +205,9 @@ exports.updateBookingDetails = async (req, res) => {
                 return res.status(403).json({ msg: 'This booking is assigned to another employee.' });
             }
 
-            // STRICT PERMISSION: Employees can ONLY edit the Emcee rate
+            // Lifted Permission: Employees can now fully manage services in a booking
             if (cart !== undefined) {
-                // Check for unauthorized changes
-                const isUnauthorizedChange = cart.some((newItem, idx) => {
-                    const oldItem = booking.cart[idx];
-                    if (!oldItem) return true; // Adding services is forbidden
-                    if (newItem.service !== oldItem.service) return true; // Changing service type is forbidden
-
-                    // If service is NOT Emcee, ANY change to customization or price is forbidden
-                    if (!newItem.service.toLowerCase().includes('emcee')) {
-                        return JSON.stringify(newItem.customization) !== JSON.stringify(oldItem.customization) ||
-                            newItem.price !== oldItem.price;
-                    }
-
-                    // If service IS Emcee, customization must remain same, but price can change
-                    return JSON.stringify(newItem.customization) !== JSON.stringify(oldItem.customization);
-                }) || cart.length !== booking.cart.length; // Removing services is forbidden
-
-                if (isUnauthorizedChange) {
-                    return res.status(403).json({ msg: 'Employees are only permitted to edit the Emcee rate. No other service modifications allowed.' });
-                }
-
+                // Previously restricted to Emcee only, now allowing full management
                 booking.cart = cart;
                 booking.totalAmount = cart.reduce((total, item) => total + (item.price || 0), 0);
             }
@@ -246,6 +234,11 @@ exports.updateBookingDetails = async (req, res) => {
                     if (!booking.employeeConfirmed) {
                         booking.employeeConfirmed = true;
                         booking.changeLog.push({ author: req.user.role === 'admin' ? 'Admin' : 'Employee', message: 'Employee confirmed the booking.', timestamp: new Date() });
+
+                        // Transition status to FINAL_APPROVED if customer already confirmed
+                        if (booking.customerConfirmed) {
+                            booking.status = 'FINAL_APPROVED';
+                        }
                     }
                 }
                 // Keep existing FINAL_APPROVED transition for other cases

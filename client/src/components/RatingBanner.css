@@ -1,0 +1,121 @@
+.rating-banner {
+    background: var(--primary-color);
+    padding: 2.5rem 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.rating-banner::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, rgba(197, 160, 89, 0.08) 0%, transparent 50%, rgba(197, 160, 89, 0.08) 100%);
+    pointer-events: none;
+}
+
+.rating-banner-content {
+    position: relative;
+    z-index: 1;
+    max-width: 700px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.rating-banner-label {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--secondary-color);
+    font-weight: 600;
+}
+
+.rating-banner-stars {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 1.6rem;
+}
+
+.rating-banner-stars .star-filled {
+    color: var(--secondary-color);
+    text-shadow: 0 0 8px rgba(197, 160, 89, 0.4);
+}
+
+.rating-banner-stars .star-half {
+    color: var(--secondary-color);
+    opacity: 0.6;
+}
+
+.rating-banner-stars .star-empty {
+    color: #334155;
+}
+
+.rating-banner-score {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin-top: 0.25rem;
+}
+
+.rating-banner-score .score-value {
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.rating-banner-score .score-max {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    color: #94a3b8;
+    font-weight: 400;
+}
+
+.rating-banner-reviews {
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    color: #94a3b8;
+    font-weight: 400;
+}
+
+.rating-banner-reviews strong {
+    color: #cbd5e1;
+    font-weight: 600;
+}
+
+.rating-banner-divider {
+    width: 40px;
+    height: 2px;
+    background: var(--secondary-color);
+    opacity: 0.4;
+    margin: 0.25rem 0;
+}
+
+.rating-banner-empty {
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    color: #94a3b8;
+    font-style: italic;
+}
+
+@media (max-width: 768px) {
+    .rating-banner {
+        padding: 2rem 1.5rem;
+    }
+
+    .rating-banner-stars {
+        font-size: 1.3rem;
+    }
+
+    .rating-banner-score .score-value {
+        font-size: 1.6rem;
+    }
+}

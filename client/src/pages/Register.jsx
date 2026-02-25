@@ -16,6 +16,7 @@ const Register = () => {
         confirmPassword: '',
         passportImage: null
     });
+    const [isUploading, setIsUploading] = useState(false);
 
     const { notify } = useNotification();
 
@@ -41,17 +42,35 @@ const Register = () => {
             return;
         }
 
-        const data = {
-            name: formData.name,
-            email: formData.email,
-            password: formData.password,
-            contactNumber: formData.contactNumber,
-            role: role,
-            age: role === 'employee' ? formData.age : undefined,
-            aadhaarNumber: role === 'employee' ? formData.aadhaarNumber : undefined
-        };
+        let passportImagePath = undefined;
 
         try {
+            if (role === 'employee' && formData.passportImage) {
+                setIsUploading(true);
+                const uploadFormData = new FormData();
+                uploadFormData.append('image', formData.passportImage);
+
+                const uploadRes = await fetch(`${API_URL}/api/upload`, {
+                    method: 'POST',
+                    body: uploadFormData
+                });
+
+                if (!uploadRes.ok) throw new Error('Image upload failed');
+                const uploadResult = await uploadRes.json();
+                passportImagePath = uploadResult.filePath;
+            }
+
+            const data = {
+                name: formData.name,
+                email: formData.email,
+                password: formData.password,
+                contactNumber: formData.contactNumber,
+                role: role,
+                age: role === 'employee' ? formData.age : undefined,
+                aadhaarNumber: role === 'employee' ? formData.aadhaarNumber : undefined,
+                passportImage: passportImagePath
+            };
+
             const response = await fetch(`${API_URL}/api/auth/register`, {
                 method: 'POST',
                 headers: {
@@ -81,7 +100,9 @@ const Register = () => {
             }
         } catch (error) {
             console.error('Error:', error);
-            notify('Server error. Please ensure the backend is running.', "error");
+            notify(error.message || 'Server error. Please ensure the backend is running.', "error");
+        } finally {
+            setIsUploading(false);
         }
     };
 
@@ -214,8 +235,8 @@ const Register = () => {
                             />
                         </div>
 
-                        <button type="submit" className="btn-auth btn-classic">
-                            {role === 'customer' ? 'Register as Customer' : 'Submit for Approval'}
+                        <button type="submit" className="btn-auth btn-classic" disabled={isUploading}>
+                            {isUploading ? 'Uploading...' : (role === 'customer' ? 'Register as Customer' : 'Submit for Approval')}
                         </button>
                     </form>
 

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import API_URL from '../../config';
 
 const ImageUpload = ({ currentImage, onImageChange, placeholder = "Upload Image" }) => {
     const [uploading, setUploading] = useState(false);
     const [preview, setPreview] = useState(currentImage);
+    const fileInputRef = useRef(null);
 
     // Sync remote changes
     React.useEffect(() => {
@@ -30,12 +31,10 @@ const ImageUpload = ({ currentImage, onImageChange, placeholder = "Upload Image"
 
             if (res.ok) {
                 const data = await res.json();
-                // data.filePath is like '/images/filename.ext'
                 onImageChange(data.filePath);
             } else {
                 console.error("Upload failed");
                 alert("Image upload failed");
-                // Revert
                 setPreview(currentImage);
             }
         } catch (err) {
@@ -44,6 +43,12 @@ const ImageUpload = ({ currentImage, onImageChange, placeholder = "Upload Image"
             setPreview(currentImage);
         } finally {
             setUploading(false);
+        }
+    };
+
+    const handleClick = () => {
+        if (fileInputRef.current) {
+            fileInputRef.current.click();
         }
     };
 
@@ -64,31 +69,28 @@ const ImageUpload = ({ currentImage, onImageChange, placeholder = "Upload Image"
                 </div>
             )}
 
-            {/* Hidden Input + Label Overlay */}
+            {/* Hidden file input */}
             <input
                 type="file"
                 accept="image/*"
                 onChange={handleFileChange}
-                id={`file-upload-${Math.random()}`} // random ID for uniqueness if multiple
+                ref={fileInputRef}
                 style={{ display: 'none' }}
             />
-            <label
-                htmlFor={`file-upload-${Math.random()}`} // Will fix ID in a better way, actually let's use a ref or just absolute positioning
+            {/* Clickable overlay button */}
+            <button
+                type="button"
+                onClick={handleClick}
                 style={{
                     position: 'absolute', bottom: 0, right: 0, left: 0,
                     background: 'rgba(0,0,0,0.6)', color: 'white',
                     textAlign: 'center', padding: '0.5rem', cursor: 'pointer',
-                    fontSize: '0.8rem', transition: 'background 0.2s'
-                }}
-                onClick={(e) => {
-                    // Trigger the sibling input. 
-                    // Since IDs are tricky with rand, let's just use DOM traverse or a simple click handler on parent? 
-                    // Better: Just make the label wrap the input, but input is hidden.
-                    e.currentTarget.previousSibling.click();
+                    fontSize: '0.8rem', transition: 'background 0.2s',
+                    border: 'none', width: '100%'
                 }}
             >
                 {uploading ? '...' : '📷 Change Photo'}
-            </label>
+            </button>
         </div>
     );
 };

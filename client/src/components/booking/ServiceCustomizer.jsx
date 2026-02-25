@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import ImageUpload from '../dashboard/ImageUpload'; // Import ImageUpload for Decor
+import API_URL from '../../config';
 
 // Styling to hide number input arrows (spinners)
 const hideSpinButtonsStyle = `
@@ -13,7 +14,123 @@ const hideSpinButtonsStyle = `
     }
 `;
 
+// Sub-component for Cake image upload
+const CakeImageUploader = ({ userPhotos, setUserPhotos }) => {
+    const [cakeFiles, setCakeFiles] = useState([]);
+    const [cakePreviews, setCakePreviews] = useState(
+        (userPhotos || []).map(p => (typeof p === 'string' ? p : ''))
+    );
+    const [cakeUploading, setCakeUploading] = useState(false);
+    const cakeFileInputRef = useRef(null);
+
+    const handleCakeFileChange = (e) => {
+        if (e.target.files) {
+            const files = Array.from(e.target.files);
+            addCakeFiles(files);
+        }
+    };
+
+    const addCakeFiles = async (files) => {
+        setCakeUploading(true);
+        const newPreviews = files.map(file => URL.createObjectURL(file));
+        setCakePreviews(prev => [...prev, ...newPreviews]);
+        setCakeFiles(prev => [...prev, ...files]);
+
+        // Upload immediately
+        try {
+            const formData = new FormData();
+            files.forEach(file => formData.append('images', file));
+
+            const res = await fetch(`${API_URL}/api/upload`, { method: 'POST', body: formData });
+            const data = await res.json();
+
+            if (data.filePaths) {
+                setUserPhotos(prev => [...(prev || []), ...data.filePaths]);
+            }
+        } catch (err) {
+            console.error("Cake image upload failed", err);
+            alert("Image upload failed. Please try again.");
+        } finally {
+            setCakeUploading(false);
+        }
+    };
+
+    const removeCakeFile = (index) => {
+        setCakePreviews(prev => prev.filter((_, i) => i !== index));
+        setCakeFiles(prev => prev.filter((_, i) => i !== index));
+        setUserPhotos(prev => (prev || []).filter((_, i) => i !== index));
+    };
+
+    return (
+        <div>
+            <div
+                style={{
+                    border: '2px dashed #ea580c',
+                    borderRadius: '16px',
+                    padding: '1.5rem',
+                    textAlign: 'center',
+                    background: '#fff7ed',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
+                }}
+                onDragOver={e => { e.preventDefault(); e.currentTarget.style.background = '#ffedd5'; }}
+                onDragLeave={e => { e.currentTarget.style.background = '#fff7ed'; }}
+                onDrop={e => {
+                    e.preventDefault();
+                    e.currentTarget.style.background = '#fff7ed';
+                    if (e.dataTransfer.files) {
+                        addCakeFiles(Array.from(e.dataTransfer.files));
+                    }
+                }}
+                onClick={() => cakeFileInputRef.current?.click()}
+            >
+                <input
+                    type="file"
+                    ref={cakeFileInputRef}
+                    multiple
+                    accept="image/*"
+                    onChange={handleCakeFileChange}
+                    style={{ display: 'none' }}
+                />
+                <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>📸</div>
+                <h4 style={{ margin: '0 0 0.3rem 0', color: '#9a3412' }}>
+                    {cakeUploading ? 'Uploading...' : 'Click to Upload or Drag & Drop'}
+                </h4>
+                <p style={{ color: '#c2410c', margin: 0, fontSize: '0.9rem' }}>
+                    Upload reference images for your cake design (JPG, PNG)
+                </p>
+            </div>
+
+            {/* Previews */}
+            {cakePreviews.length > 0 && (
+                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+                    {cakePreviews.map((url, idx) => (
+                        <div key={idx} style={{
+                            position: 'relative', width: '90px', height: '90px',
+                            borderRadius: '10px', overflow: 'hidden',
+                            boxShadow: '0 3px 8px rgba(0,0,0,0.12)', border: '2px solid #fed7aa'
+                        }}>
+                            <img src={url} alt="Cake ref" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            <button
+                                onClick={(e) => { e.stopPropagation(); removeCakeFile(idx); }}
+                                style={{
+                                    position: 'absolute', top: '3px', right: '3px',
+                                    background: 'rgba(0,0,0,0.6)', color: 'white',
+                                    border: 'none', borderRadius: '50%', width: '20px', height: '20px',
+                                    cursor: 'pointer', display: 'flex', alignItems: 'center',
+                                    justifyContent: 'center', fontSize: '12px'
+                                }}
+                            >×</button>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+
 const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => {
+
     // Add the style tag to the document head on mount
     useEffect(() => {
         const styleTag = document.createElement('style');
@@ -48,7 +165,26 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
     const [userPhotos, setUserPhotos] = useState(initialData?.customization?.photos || []);
     const [description, setDescription] = useState(initialData?.customization?.description || '');
     const [dessertQuantities, setDessertQuantities] = useState(initialData?.customization?.desserts || {});
-    // Use string for price storage during typing to avoid leading zero issue
+
+    // Emcee specific
+    const [selectedProfile, setSelectedProfile] = useState(initialData?.customization?.profile || null);
+
+    // Decor specific
+    const [selectedAddons, setSelectedAddons] = useState(initialData?.customization?.addons || []);
+    const [referenceFiles, setReferenceFiles] = useState([]);
+    const [previewUrls, setPreviewUrls] = useState([]);
+    const [uploading, setUploading] = useState(false);
+
+    // Music specific
+    // (Consolidated with general selectedOptions)
+
+    // Photography specific
+    const [selectedEvents, setSelectedEvents] = useState(initialData?.customization?.selectedEvents || ['Marriage']);
+    const [eventDetails, setEventDetails] = useState(initialData?.customization?.eventDetails || {});
+    const [sessions, setSessions] = useState(initialData?.customization?.sessions || []);
+    const [addons, setAddons] = useState(initialData?.customization?.addons || []);
+
+    // Price and User states
     const [manualPrice, setManualPrice] = useState(
         initialData?.price && initialData.price !== 0
             ? initialData.price.toString()
@@ -67,20 +203,14 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
 
     const customizationRef = useRef(null);
 
-    // Catering-specific state (must be top-level — Rules of Hooks)
-    // cuisineSelections: { [cuisineName]: { tier, items, guestCount } }
+    // Catering-specific state
     const [cuisineSelections, setCuisineSelections] = useState(
         initialData?.customization?.cuisineSelections || {}
     );
-    const [activeCuisineTab, setActiveCuisineTab] = useState(null); // which cuisine accordion is open
-    // Keep single cuisine/tier for backward compatibility with non-catering code paths
+    const [activeCuisineTab, setActiveCuisineTab] = useState(null);
     const [tier, setTier] = useState(initialData?.customization?.tier || null);
 
-    // Photography-specific state (must be top-level — Rules of Hooks)
-    const [selectedEvents, setSelectedEvents] = useState(initialData?.customization?.selectedEvents || ['Marriage']);
-    const [eventDetails, setEventDetails] = useState(initialData?.customization?.eventDetails || {});
-    const [sessions, setSessions] = useState(initialData?.customization?.sessions || []);
-    const [addons, setAddons] = useState(initialData?.customization?.addons || []);
+
 
     const handleDessertChange = (name, count) => {
         const newquantities = { ...dessertQuantities };
@@ -475,8 +605,8 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
     // PHOTOGRAPHY LOGIC
     if (service.type === 'photography') {
 
-        // Calculate days based on selected events
-        const days = selectedEvents.length; // 1 day per event type selected
+        // Calculate days based on selected events for wedding, or use 'days' state for others
+        const eventCount = selectedEvents.length;
 
         // Section 1: Event Type & Duration
         const eventTypes = ['Fixation', 'Engagement', 'Mehandi', 'Haldi', 'Sangeet', 'Madhuramvepp', 'Marriage'];
@@ -495,21 +625,20 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
         };
 
         // Price Calculation
-        const baseDayRate = 15000; // Fixed base rate per event/day as requested
+        const baseDayRate = 15000;
         const isWedding = eventType?.toLowerCase() === 'wedding';
-        // For non-wedding events, always count as 1 day (no event selection)
-        const effectiveDays = isWedding ? days : 1;
+        const effectiveDays = isWedding ? eventCount : days;
         const daysCost = baseDayRate * effectiveDays;
 
         let sessionsCost = 0;
         if (isWedding) {
-            service.customization.sessions?.forEach(s => {
+            service.customization?.sessions?.forEach(s => {
                 if (sessions.includes(s.name)) sessionsCost += s.price;
             });
         }
 
         let addonsCost = 0;
-        service.customization.addons?.forEach(a => {
+        service.customization?.addons?.forEach(a => {
             if (addons.includes(a.name)) {
                 if (a.type === 'per-day') addonsCost += (a.price * effectiveDays);
                 else addonsCost += a.price;
@@ -522,11 +651,11 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
             <div style={containerStyle}>
                 <h2 style={headerStyle}>Customize Photography & Videography</h2>
 
-                {/* Section 1: Event Type & Duration — Wedding only */}
-                {isWedding && (
+                {/* Section 1: Event Type & Duration — Wedding vs Others */}
+                {isWedding ? (
                     <div style={{ marginBottom: '2rem', padding: '1.5rem', background: '#f0f9ff', borderRadius: '12px', border: '1px solid #bae6fd' }}>
                         <h3 style={labelStyle}>1. Select Events</h3>
-                        <p style={{ marginBottom: '1rem', color: '#64748b' }}>Select the wedding events you need coverage for (₹15,000 per event).</p>
+                        <p style={{ marginBottom: '1rem', color: '#64748b' }}>Select the wedding events you need coverage for (₹{baseDayRate.toLocaleString()} per event).</p>
 
                         <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem', alignItems: 'center' }}>
                             <select
@@ -543,7 +672,6 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
                             </select>
                         </div>
 
-                        {/* Selected Events List - Simplified for Single Item */}
                         {selectedEvents.length > 0 ? (
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.8rem' }}>
                                 {selectedEvents.map(event => (
@@ -563,7 +691,7 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', borderTop: '1px dashed #bae6fd', paddingTop: '1rem' }}>
                             <div>
                                 <p style={{ margin: 0, color: '#0284c7', fontSize: '1.1rem' }}>
-                                    Coverage Count: <strong>{days} Event{days !== 1 ? 's' : ''}</strong>
+                                    Coverage Count: <strong>{eventCount} Event{eventCount !== 1 ? 's' : ''}</strong>
                                 </p>
                                 <p style={{ margin: '0.3rem 0 0', color: '#64748b', fontSize: '0.9rem' }}>
                                     Rate: ₹{baseDayRate.toLocaleString()} per event
@@ -576,14 +704,39 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
                             </div>
                         </div>
                     </div>
+                ) : (
+                    <div style={{ marginBottom: '2rem', padding: '1.5rem', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                        <h3 style={labelStyle}>1. Service Duration</h3>
+                        <p style={{ marginBottom: '1rem', color: '#64748b' }}>Enter the number of days you need coverage for.</p>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    value={days}
+                                    onChange={(e) => setDays(Math.max(1, parseInt(e.target.value) || 1))}
+                                    style={{
+                                        width: '80px', padding: '0.8rem', borderRadius: '8px',
+                                        border: '1px solid #cbd5e1', fontSize: '1.1rem', fontWeight: '600'
+                                    }}
+                                />
+                                <span style={{ color: '#64748b', fontSize: '1.1rem' }}>Day(s) x ₹{baseDayRate.toLocaleString()}</span>
+                            </div>
+                            <div style={{ textAlign: 'right' }}>
+                                <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: 'bold', color: '#0369a1' }}>
+                                    ₹{daysCost.toLocaleString()}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
                 )}
 
                 {/* Section 2: Special Sessions — Wedding only */}
-                {isWedding && (
+                {isWedding && service.customization?.sessions?.length > 0 && (
                     <div style={{ marginBottom: '2rem' }}>
-                        <h3 style={labelStyle}>2. Special Sessions (Fixed Price)</h3>
+                        <h3 style={labelStyle}>2. Optional Sessions (Fixed Price)</h3>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem' }}>
-                            {service.customization.sessions?.map(session => (
+                            {service.customization.sessions.map(session => (
                                 <div key={session.name}
                                     onClick={() => toggleSession(session.name)}
                                     style={{
@@ -605,35 +758,37 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
                     </div>
                 )}
 
-                {/* Section 3: Add-ons */}
-                <div style={{ marginBottom: '2rem' }}>
-                    <h3 style={labelStyle}>{isWedding ? '3.' : '1.'} Add-ons & Upgrades</h3>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem' }}>
-                        {service.customization.addons?.map(addon => (
-                            <div key={addon.name}
-                                onClick={() => toggleAddon(addon.name)}
-                                style={{
-                                    border: addons.includes(addon.name) ? '2px solid #0284c7' : '1px solid #e5e7eb',
-                                    borderRadius: '12px', padding: '1rem', cursor: 'pointer',
-                                    background: addons.includes(addon.name) ? '#f0f9ff' : 'white',
-                                    transition: 'all 0.2s'
-                                }}
-                            >
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                                    <h4 style={{ margin: 0, fontSize: '1rem' }}>{addon.name}</h4>
-                                    {addons.includes(addon.name) && <span style={{ color: '#0284c7' }}>✓</span>}
+                {/* Section 3: Add-ons — Available for all events */}
+                {service.customization?.addons?.length > 0 && (
+                    <div style={{ marginBottom: '2rem' }}>
+                        <h3 style={labelStyle}>{isWedding ? '3. Add-ons & Upgrades' : '1. Add-ons & Upgrades'}</h3>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem' }}>
+                            {service.customization.addons.map(addon => (
+                                <div key={addon.name}
+                                    onClick={() => toggleAddon(addon.name)}
+                                    style={{
+                                        border: addons.includes(addon.name) ? '2px solid #0284c7' : '1px solid #e5e7eb',
+                                        borderRadius: '12px', padding: '1rem', cursor: 'pointer',
+                                        background: addons.includes(addon.name) ? '#f0f9ff' : 'white',
+                                        transition: 'all 0.2s'
+                                    }}
+                                >
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                                        <h4 style={{ margin: 0, fontSize: '1rem' }}>{addon.name}</h4>
+                                        {addons.includes(addon.name) && <span style={{ color: '#0284c7' }}>✓</span>}
+                                    </div>
+                                    <p style={{ margin: 0, fontSize: '0.9rem', color: '#64748b' }}>{addon.description}</p>
+                                    <div style={{ marginTop: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <span style={{ fontWeight: 'bold', color: '#0369a1' }}>₹{addon.price.toLocaleString()}</span>
+                                        <span style={{ fontSize: '0.8rem', padding: '2px 8px', background: '#e0f2fe', color: '#0284c7', borderRadius: '10px' }}>
+                                            {addon.type === 'per-day' ? 'Per Day' : 'Fixed'}
+                                        </span>
+                                    </div>
                                 </div>
-                                <p style={{ margin: 0, fontSize: '0.9rem', color: '#64748b' }}>{addon.description}</p>
-                                <div style={{ marginTop: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <span style={{ fontWeight: 'bold', color: '#0369a1' }}>₹{addon.price.toLocaleString()}</span>
-                                    <span style={{ fontSize: '0.8rem', padding: '2px 8px', background: '#e0f2fe', color: '#0284c7', borderRadius: '10px' }}>
-                                        {addon.type === 'per-day' ? 'Per Day' : 'Fixed'}
-                                    </span>
-                                </div>
-                            </div>
-                        ))}
+                            ))}
+                        </div>
                     </div>
-                </div>
+                )}
 
                 <div style={{ marginTop: '2rem', borderTop: '1px solid #f3f4f6', paddingTop: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
@@ -826,11 +981,20 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
                 {/* Photos & Note */}
                 <div style={{ marginBottom: '2rem' }}>
                     <h3 style={labelStyle}>4. Custom Design (Optional)</h3>
-                    {/* Reuse Decor's photo upload logic or similar if needed, keeping it simple here for space */}
+                    <p style={{ color: '#6b7280', marginBottom: '1rem', fontSize: '0.95rem' }}>
+                        Upload reference images for your cake design, or describe what you want below.
+                    </p>
+
+                    {/* Image Upload Area */}
+                    <CakeImageUploader
+                        userPhotos={userPhotos}
+                        setUserPhotos={setUserPhotos}
+                    />
+
                     <textarea
                         placeholder="Any special writing on the cake? (e.g. 'Happy Birthday Don') or design instructions..."
                         value={note} onChange={e => setNote(e.target.value)}
-                        style={{ width: '100%', padding: '1rem', borderRadius: '12px', border: '1px solid #ddd', minHeight: '100px', fontSize: '1rem' }}
+                        style={{ width: '100%', padding: '1rem', borderRadius: '12px', border: '1px solid #ddd', minHeight: '100px', fontSize: '1rem', marginTop: '1rem' }}
                     />
                 </div>
 
@@ -865,9 +1029,8 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
     }
     // EMCEE LOGIC
     if (service.type?.toLowerCase() === 'emcee') {
-        const [selectedProfile, setSelectedProfile] = useState(initialData?.customization?.profile || null);
-
         // Handle both 'tiers' (from seed) and 'types' (from generic data)
+
         // Prefer 'tiers' as they have pricing
         const options = service.customization.tiers || service.customization.types || service.customization.profiles || [];
 
@@ -962,12 +1125,8 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
 
     // DECOR LOGIC
     if (service.type === 'decor') {
-        const [selectedAddons, setSelectedAddons] = useState(initialData?.customization?.addons || []);
-        const [referenceFiles, setReferenceFiles] = useState([]);
-        const [previewUrls, setPreviewUrls] = useState([]);
-        const [uploading, setUploading] = useState(false);
-
         const addonsList = service.customization.addons || [];
+
 
         const toggleAddon = (addon) => {
             if (selectedAddons.find(a => a.name === addon.name)) {
@@ -1004,7 +1163,7 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
                         formData.append('images', file);
                     });
 
-                    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                    const res = await fetch(`${API_URL}/api/upload`, { method: 'POST', body: formData });
                     const data = await res.json();
 
                     if (data.filePaths) {
@@ -1175,10 +1334,8 @@ const ServiceCustomizer = ({ service, eventType, onAddToCart, initialData }) => 
 
     // MUSIC LOGIC
     if (service.type === 'music') {
-        const [selectedOptions, setSelectedOptions] = useState(initialData?.customization?.options || []);
-        const [days, setDays] = useState(initialData?.customization?.days || 1);
-
         const toggleOption = (option) => {
+
             const exists = selectedOptions.find(o => o.name === option.name);
             if (exists) {
                 setSelectedOptions(selectedOptions.filter(o => o.name !== option.name));

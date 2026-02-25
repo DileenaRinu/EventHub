@@ -34,7 +34,7 @@ export const formatCustomValue = (val) => {
 export const getDisplayableCustomization = (customization) => {
     if (!customization) return [];
 
-    const technicalKeys = ['cuisineSelections', 'photos', 'selectedEvents', 'eventDetails'];
+    const technicalKeys = ['cuisineSelections', 'photos', 'selectedEvents', 'eventDetails', 'referencePhotos'];
 
     return Object.entries(customization)
         .filter(([k]) => !technicalKeys.includes(k))

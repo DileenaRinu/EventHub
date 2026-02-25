@@ -27,6 +27,7 @@ exports.register = async (req, res) => {
             contactNumber,
             age,
             aadhaarNumber,
+            passportImage,
             isApproved: role === 'employee' ? false : true // Explicit logic
         });
 
